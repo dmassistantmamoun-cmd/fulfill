@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      String   @default("operator")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  anomalies     Anomaly[]     @relation("AssignedAnomalies")
+  discrepancies Discrepancy[] @relation("OwnedDiscrepancies")
+  anomalyNotes  AnomalyNote[]
+  discrepancyNotes DiscrepancyNote[]
+
+  @@map("users")
+}
+
+model Anomaly {
+  id               String    @id @default(cuid())
+  createdAt        DateTime  @default(now()) @map("created_at")
+  orderId          String?   @map("order_id")
+  clientName       String    @map("client_name")
+  sku              String?
+  supplierName     String?   @map("supplier_name")
+  category         String
+  subcategory      String?
+  severity         String
+  description      String
+  rootCause        String?   @map("root_cause")
+  status           String    @default("open")
+  assignedToId     String?   @map("assigned_to_id")
+  assignedTo       User?     @relation("AssignedAnomalies", fields: [assignedToId], references: [id])
+  correctiveAction String?   @map("corrective_action")
+  preventiveAction String?   @map("preventive_action")
+  resolvedAt       DateTime? @map("resolved_at")
+
+  notes AnomalyNote[]
+
+  @@map("anomalies")
+}
+
+model AnomalyNote {
+  id        String   @id @default(cuid())
+  anomalyId String   @map("anomaly_id")
+  anomaly   Anomaly  @relation(fields: [anomalyId], references: [id], onDelete: Cascade)
+  authorId  String   @map("author_id")
+  author    User     @relation(fields: [authorId], references: [id])
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("anomaly_notes")
+}
+
+model Discrepancy {
+  id              String    @id @default(cuid())
+  createdAt       DateTime  @default(now()) @map("created_at")
+  orderId         String?   @map("order_id")
+  clientName      String    @map("client_name")
+  supplierName    String?   @map("supplier_name")
+  discrepancyType String    @map("discrepancy_type")
+  expectedCost    Float     @map("expected_cost")
+  actualCost      Float     @map("actual_cost")
+  variance        Float
+  status          String    @default("open")
+  ownerId         String?   @map("owner_id")
+  owner           User?     @relation("OwnedDiscrepancies", fields: [ownerId], references: [id])
+  rootCause       String?   @map("root_cause")
+  recoveryAction  String?   @map("recovery_action")
+  resolvedAt      DateTime? @map("resolved_at")
+
+  notes DiscrepancyNote[]
+
+  @@map("discrepancies")
+}
+
+model DiscrepancyNote {
+  id            String      @id @default(cuid())
+  discrepancyId String      @map("discrepancy_id")
+  discrepancy   Discrepancy @relation(fields: [discrepancyId], references: [id], onDelete: Cascade)
+  authorId      String      @map("author_id")
+  author        User        @relation(fields: [authorId], references: [id])
+  content       String
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@map("discrepancy_notes")
+}
